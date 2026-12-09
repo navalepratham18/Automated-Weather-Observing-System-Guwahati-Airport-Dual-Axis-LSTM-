@@ -32,3 +32,6 @@ Thumbs.db
 !/artifacts/**/
 !/artifacts/.gitkeep
 !/artifacts/**/.gitkeep
+
+
+test.excalidraw
