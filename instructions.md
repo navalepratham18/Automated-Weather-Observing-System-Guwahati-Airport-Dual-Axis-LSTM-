@@ -109,32 +109,35 @@ Mandatory memory rules:
 7. Keep the existing lazy, 2D-tensor dataset design.
 8. Run the notebook sequence once, in numerical order.
 
-## 3. Airport-specific values to replace
+## 3. Guwahati configuration and observed source coverage
 
-Before first execution, make these explicit in the copied project:
+The current data is for Guwahati Airport Runway 02. Do not copy Lucknow's paths, dates, split sizes, or sensor cap into this project.
 
-| Item | Lucknow example | Replacement for another airport |
-|---|---|---|
-| Project name | Lucknow Airport | New airport name |
-| ICAO code | VILK | New ICAO code |
-| Runway | RWY02 | Actual runway |
-| Raw runway in filenames | `RWY02` | Actual filename runway |
-| Cloud master timeline | Cloud RWY02 CSV | New runway cloud CSV |
-| Raw CSV names | `*_rwy27.csv` | `*_<new_runway>.csv` |
-| Interim name | `01_merged_vilk_rwy27.parquet` | `01_merged_<airport>_<runway>.parquet` |
-| VERVIS unit | `ft` | Confirm `ft` or `m` |
-| VERVIS sensor cap | `6500 ft` | Confirm from equipment documentation |
-| Sampling interval | 15 seconds | Preserve if 15 seconds; otherwise adapt every 15-step assumption |
-| Forecast horizon | 120 steps / 30 minutes | Adapt only if scientifically valid and update every 120 constant |
-| Train period | 2024-06-01 onward | Use actual source coverage |
-| Validation period | 2025-08-01 to 2025-10-31 | Define for the new dataset |
-| Test period | 2025-11-01 onward | Define for the new dataset |
+| Item | Current Guwahati value |
+|---|---|
+| Project name | Guwahati Airport |
+| ICAO code | Confirm from airport documentation before publishing project metadata |
+| Runway and raw filename identifier | `RWY02` |
+| Raw CSV names | `cloud_rwy02.csv`, `pw_rwy02.csv`, `ptu_rwy02.csv`, `vis_rwy02.csv`, `wind_rwy02.csv` |
+| Interim name | `01_merged_guwahati_rwy02.parquet` |
+| Raw cloud timeline start | `2024-08-11 18:55:15` |
+| Raw cloud timeline end | `2026-01-31 10:08:45` |
+| Raw file coverage | 538 daily files per sensor; all five sensor families are present |
+| Coverage gaps | 2024 Jan–Jul absent; Aug 1–10 absent; Dec 11 absent for all five sensors; 2025 daily coverage is complete; Jan 2026 ends partway through Jan 31 |
+| VERVIS unit | The source column is named `VERVIS (FT)`; confirm the unit in sensor documentation before saving |
+| VERVIS sensor cap | Not yet confirmed; do not reuse Lucknow's `6500 ft` value |
+| Sampling interval | 15 seconds in the inspected cloud records |
+| Forecast horizon | 120 observations / 30 minutes |
+| Split policy | Chronological 70% / 15% / 15% of the observed source-time span; assign rows by `TARGET_TIME` |
+| Expected current-data split cutoffs | Train ends at `2025-08-23 03:10:42`; validation ends at `2025-11-11 18:39:43.500` (both exclusive; recomputed from actual timestamps by Notebook 02) |
 
-Do not infer the VERVIS unit or sensor cap from code output alone. Confirm both in sensor documentation and confirm the raw value audit before running the final save cell in Notebook 01.
+The previous Lucknow notebook output starts on `2024-06-17`; Guwahati starts on `2024-08-11`, so June and July plus the first ten days of August are unavailable here. The exact split cutoffs above are reference values for the current files and will change if source coverage changes.
+
+Do not infer the VERVIS unit or sensor cap from code output alone. Confirm both in sensor documentation and confirm the Guwahati raw-value audit before running the final save cell in Notebook 01.
 
 ## 4. Raw `.his` layout
 
-Place daily Vaisala/AviMet exports below `data/raw_his/` in year/month directories. Supported filenames must identify sensor and runway. The Lucknow conventions are:
+Place daily Vaisala/AviMet exports below `data/raw_his/` in year/month directories. Supported filenames must identify sensor and runway. The current Guwahati naming conventions are:
 
 ```text
 CLOUD_RWY02_<day>.his
@@ -168,7 +171,7 @@ selected_raw_columns = {
     ],
     "ptu": [
         "CREATEDATE", "SITE", "PAINS (HPA)", "ST", "QNH AERODROME (HPA)",
-        "TREND", "TENDENCY", "TEMP (°C)", "ST.1", "RH (%)", "DEWPOINT (°C)",
+        "TREND", "TENDENCY", "TEMP (°C)", "ST.1", "ST.2", "RH (%)", "DEWPOINT (°C)",
     ],
     "vis": [
         "CREATEDATE", "SITE", "RVR_1A", "ST", "RVR_10A", "MOR_1A",
@@ -182,12 +185,12 @@ selected_raw_columns = {
         "CREATEDATE", "SITE", "VERVIS (FT)", "ST", "DETSTAT",
         "CLOUDBASE (FT)", "BASE1 (FT)", "BASE2 (FT)", "BASE3 (FT)",
         "BASE4 (FT)", "OCTA1", "OCTA2", "OCTA3", "OCTA4", "TYPE1",
-        "TYPE2", "TYPE3", "TYPE4", "STATUS", "CLOUD DATA",
+        "TYPE2", "TYPE3", "TYPE4", "STATUS", "CLOUD DATA A", "CLOUD DATA B",
     ],
 }
 ```
 
-If a new source changes a sensor name or unit, add a normalized rename step before the feature stage. Do not silently remove a column needed by the sensor merge or feature definitions.
+Notebook 00 normalizes the observed Guwahati aliases `TEMP (Â°C)`, `DEWPOINT (Â°C)`, and `BACKGROUND LUMINANCE (CD/MÂ²)` before schema selection. Preserve both cloud payload columns and all three PTU status columns. Do not silently remove a column needed by the sensor merge or feature definitions.
 
 ## 6. Missing-value and quality-control strategies
 
@@ -208,7 +211,7 @@ Define a row as healthy only when all are true:
 - `DETSTAT` is in `{0,1,2,3,4}`.
 - `ST_cloud` is not an error flag.
 - `STATUS` is not an error flag.
-- The data is not a `///` slash dropout with missing `DETSTAT`.
+- Neither `CLOUD DATA A` nor `CLOUD DATA B` contains a `///` slash dropout when `DETSTAT` is missing.
 
 On unhealthy rows:
 
@@ -241,7 +244,7 @@ pd.merge_asof(
 Rename status columns before merge:
 
 - `ST` to `ST_<sensor>`.
-- PTU `ST.1` to `ST_ptu_1`.
+- PTU `ST.1` to `ST_ptu_1` and `ST.2` to `ST_ptu_2`.
 
 Record matched/unmatched counts for each sensor.
 
@@ -356,7 +359,7 @@ Describes the notebook, five CSV inputs, merged timeline, QC, and the rule that 
 ### Cell 1.3 — Load cloud and perform QC
 
 - Load the cloud CSV.
-- Verify required `DETSTAT`, `ST_cloud`, `STATUS`, `CLOUD DATA`, and `VERVIS` columns exist.
+- Verify required `DETSTAT`, `ST_cloud`, `STATUS`, `CLOUD DATA A`, `CLOUD DATA B`, and `VERVIS` columns exist.
 - Create the healthy/unhealthy masks.
 - Set unhealthy cloud feature values to `NaN`.
 - Apply grouped forward fill only within 15-second gaps and with a 4-row limit.
@@ -368,7 +371,7 @@ Describes the notebook, five CSV inputs, merged timeline, QC, and the rule that 
 - Use cloud data as the master timeline.
 - Merge PW, PTU, VIS, and WIND with nearest/15-second tolerance.
 - Print match counts.
-- Save 53 intended merged columns if the source schemas match the Lucknow contract.
+- Save merged columns after applying the explicit Guwahati schema aliases; do not assume the Lucknow column count.
 - Free sensor DataFrames.
 
 ### Cell 1.5 — VERVIS audit
@@ -496,7 +499,7 @@ Implement `LazyVervisDataset`:
 - Build valid end indices every stride.
 - Require the source window start-to-target elapsed time to be positive and at most 3630 seconds.
 - Store only the 2D feature tensor, never a 3D sequence array.
-- Slice `X[start:end+1]` in `__getitem__`.
+- Slice `X[start:end+1]` in `__getitem__` and clip model inputs to ±20 after robust scaling. Do not modify the stored features or persistence-baseline values.
 - Return feature sequence, target-active flag, and target height.
 - Report valid-window and active/inactive counts.
 
@@ -576,6 +579,7 @@ Checkpoint must contain:
 - `MAX_VERVIS_SCALE`
 - `forecast_steps`
 - `sampling_seconds`
+- `model_config.input_clip_value`
 - `best_val_pr_auc`
 - `best_epoch`
 - `pos_weight`
@@ -597,7 +601,7 @@ States validation-only threshold tuning and final held-out test isolation.
 - Require validation/test Parquets, scaler, feature list, metadata, and checkpoint.
 - Restore robust scaler.
 - Load checkpoint using the current device.
-- Require matching feature order, unit, scale, and horizon.
+- Require matching feature order, unit, scale, horizon, and input clipping value.
 - Print checkpoint epoch and PR-AUC.
 
 ### Cell 4.3 — Model and evaluation datasets
@@ -634,6 +638,7 @@ Contains the project’s observed test summary and must be regenerated rather th
 - Plot actual height, predicted height, and obscuration probability.
 - Save an episode PNG.
 - Define `forecast_from_feature_window(raw_or_scaled_window)` or equivalent only after applying saved median imputer and robust scaler.
+- Clip the scaled model input to the checkpoint's `input_clip_value`; leave persistence-baseline feature values unchanged.
 - Require a 120-row window and exact `feature_cols` order.
 - Produce classification probability and normalized predicted height.
 
@@ -680,6 +685,7 @@ Purpose:
 ### Cells 11–13 — Dataset and baseline validation
 
 - Recreate 120-step lazy datasets.
+- Apply the checkpoint's `model_config.input_clip_value` to model input windows; preserve stored features for audit.
 - Recreate train stride 4 and validation stride 1.
 - Create batch 512 loaders with `num_workers=0`.
 - Load the original baseline model.
@@ -744,6 +750,7 @@ Regression loss weight: 2.0
 Positive weight cap: 50
 Checkpoint metric: validation PR-AUC
 Mixed precision: CUDA FP16, CPU FP32
+Model-input clipping: ±20 after robust scaling
 DataLoader workers: 0
 ```
 
