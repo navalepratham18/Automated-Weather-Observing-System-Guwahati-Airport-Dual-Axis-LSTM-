@@ -26,6 +26,56 @@ Provide authorized `.his` source files locally under `data/raw_his/<year>/<month
 
 The `.gitignore` rules exclude data and generated artifact files by default and allow `.gitkeep` placeholders to preserve directory structure. This branch includes selected CloudBase model, scaler, and evaluation files under `artifacts/models_cloudbase/`, `artifacts/scalers_cloudbase/`, and `artifacts/reports/`. Re-running the notebooks may regenerate local data and outputs.
 
+### CloudBase data and training statistics
+
+The merged CloudBase timeline contains **3,084,231 rows**, covering **2024-08-11 18:55:15 through 2026-01-31 10:08:45**. Notebook 02 assigns chronological splits by target time:
+
+| Split | Rows | Share |
+|---|---:|---:|
+| Train | 2,156,159 | 69.91% |
+| Validation | 464,306 | 15.05% |
+| Test | 463,646 | 15.03% |
+
+The training run selected the checkpoint at **epoch 1**; its [saved history](artifacts/models_cloudbase/cloudbase_lstm_training_history.csv) records validation macro PR-AUC **0.6881** (BASE1 **0.9322**, BASE2 **0.7661**, BASE3 **0.3659**). Training loss fell from **0.4142** at epoch 1 to **0.1574** at epoch 11, while validation loss rose from **0.0841** to **0.2294**. This divergence indicates worsening validation performance during training; the selected checkpoint and reported test results should be treated as research results, not operational validation.
+
+### CloudBase held-out test results
+
+The [saved test report](artifacts/reports/cloudbase_test_metrics.json) evaluates **452,772 overlapping forecast windows**. Active target counts were **98,275 (21.71%)** for BASE1, **13,329 (2.94%)** for BASE2, and **1,116 (0.25%)** for BASE3. The operational thresholds (**0.73, 0.89, 0.80**) were selected separately for BASE1–BASE3 by maximizing F1 on validation data; see the [threshold report](artifacts/reports/cloudbase_operational_thresholds.json).
+
+Validation metrics at the selected thresholds:
+
+| Layer | Threshold | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| BASE1 | 0.73 | 0.9178 | 0.8085 | 0.8597 |
+| BASE2 | 0.89 | 0.7925 | 0.7316 | 0.7608 |
+| BASE3 | 0.80 | 0.3532 | 0.8393 | 0.4972 |
+
+Classification results at those thresholds, compared with persistence:
+
+| Layer | Threshold | Model PR-AUC / ROC-AUC | Model precision / recall / F1 | Persistence PR-AUC / ROC-AUC | Persistence precision / recall / F1 |
+|---|---:|---:|---:|---:|---:|
+| BASE1 | 0.73 | 0.8725 / 0.9088 | 0.9498 / 0.6682 / 0.7845 | 0.7072 / 0.8825 | 0.8182 / 0.8153 / 0.8167 |
+| BASE2 | 0.89 | 0.3463 / 0.9466 | 0.4157 / 0.0259 / 0.0487 | 0.1892 / 0.6980 | 0.4157 / 0.4135 / 0.4146 |
+| BASE3 | 0.80 | 0.0532 / 0.9693 | 0.1880 / 0.0224 / 0.0400 | 0.0207 / 0.5670 | 0.1362 / 0.1362 / 0.1362 |
+
+Active-cloud height errors (only windows where that target layer is present):
+
+| Layer | Active windows | Model MAE / RMSE (ft) | Persistence MAE / RMSE (ft) |
+|---|---:|---:|---:|
+| BASE1 | 98,275 | 996.9 / 1,290.5 | 4,333.9 / 9,909.7 |
+| BASE2 | 13,329 | 1,833.7 / 2,048.8 | 13,881.9 / 18,086.5 |
+| BASE3 | 1,116 | 2,601.7 / 2,811.4 | 20,786.3 / 22,349.0 |
+
+Operational height errors include both active-height predictions and the **25,000 ft** clear-sky default:
+
+| Layer | Model MAE / RMSE (ft) | Persistence MAE / RMSE (ft) |
+|---|---:|---:|
+| BASE1 | 1,974.0 / 6,533.1 | 1,844.8 / 6,499.3 |
+| BASE2 | 701.7 / 4,061.7 | 812.3 / 4,379.3 |
+| BASE3 | 63.2 / 1,226.3 | 102.5 / 1,570.0 |
+
+The model has higher test PR-AUC than persistence for all three layers, but the selected thresholds yield very low BASE2 and BASE3 recall and F1. Persistence has higher classification F1 for all layers; the model has lower active-height MAE and RMSE for all layers. For operational height errors, the model is slightly worse than persistence on BASE1 and better on BASE2 and BASE3. These are overlapping-window metrics, not counts of independent cloud events or prediction guarantees.
+
 ## VERVIS workflow overview
 
 The workflow combines five Vaisala/AviMet sensor export families:
