@@ -1,10 +1,32 @@
-# Guwahati Airport RWY02 VERVIS Forecasting
+# Guwahati Airport RWY02 Weather Forecasting
 
-A research workflow for preparing airport weather observations and evaluating a dual-head LSTM that forecasts VERVIS obscuration activity and height at Guwahati Airport runway RWY02.
+This repository contains research workflows for forecasting VERVIS obscuration and cloud-base layers from Guwahati Airport runway RWY02 weather observations.
 
-> **Status: research prototype.** The current historical test results are mixed, and the model has not been validated on live operational data. Do not use it as the sole basis for aviation safety or operational decisions.
+> **Status: research prototypes.** The models have not been validated on live operational data. Do not use them as the sole basis for aviation safety or operational decisions.
 
-## Project overview
+## Cloud-base prediction workflow
+
+The CloudBase pipeline forecasts the presence and height of **BASE1, BASE2, and BASE3** 30 minutes ahead (120 observations at a nominal 15-second cadence). It uses a dual-head LSTM to predict layer presence and height. For operational output, layers predicted as absent default to **25,000 ft**, and predicted heights are constrained to non-decreasing order from BASE1 to BASE3. BASE4 is not a model output.
+
+Run the CloudBase notebooks in order from the repository root:
+
+| Notebook | Purpose | Main output |
+|---|---|---|
+| [00 - CloudBase HIS to CSV](notebooks/00_CloudBase_HIS_to_CSV.ipynb) | Extract the CLOUD, PTU, PW, and WIND records needed by this workflow. | `data/raw_csv_cloudbase/*.csv` |
+| [01 - CloudBase Ingestion and QC](notebooks/01_CloudBase_Ingestion_and_QC.ipynb) | Quality-check cloud observations and align the selected sensors. | `data/interim_cloudbase/01_cloudbase_merged.parquet` and metadata |
+| [02 - CloudBase Feature Engineering](notebooks/02_CloudBase_Feature_Engineering.ipynb) | Create features and 30-minute targets, split chronologically, and fit preprocessing on training data. | `data/processed_cloudbase/02_{train,val,test}.parquet` and `artifacts/scalers_cloudbase/` |
+| [03 - CloudBase LSTM Training](notebooks/03_CloudBase_LSTM_Training.ipynb) | Train the three-layer dual-head model. | `artifacts/models_cloudbase/best_cloudbase_lstm.pt` and training history |
+| [04 - CloudBase Evaluation and Inference](notebooks/04_CloudBase_Evaluation_and_Inference.ipynb) | Select per-layer thresholds on validation data, evaluate against persistence, and define inference. | [Metrics](artifacts/reports/cloudbase_test_metrics.json), predictions, plots, and operational thresholds |
+
+The inference helper, `predict_cloud_bases_next_30_minutes`, expects a preprocessed 120-row feature window in the feature order used during training. This pipeline is a research prototype; evaluate it on prospective data and validate the full input pipeline before any operational use.
+
+### CloudBase inputs and tracked files
+
+Provide authorized `.his` source files locally under `data/raw_his/<year>/<month>/`. The CloudBase ingestion notebook uses CLOUD, PTU, PW, and WIND records; it does not use VIS records. Raw source files and generated CSV/Parquet datasets under `data/` are not included in this branch.
+
+The `.gitignore` rules exclude data and generated artifact files by default and allow `.gitkeep` placeholders to preserve directory structure. This branch includes selected CloudBase model, scaler, and evaluation files under `artifacts/models_cloudbase/`, `artifacts/scalers_cloudbase/`, and `artifacts/reports/`. Re-running the notebooks may regenerate local data and outputs.
+
+## VERVIS workflow overview
 
 The workflow combines five Vaisala/AviMet sensor export families:
 
@@ -49,7 +71,7 @@ The target prevalence over the complete target dataset is **0.86407%**. The test
 
 The evaluation window checks retain **461,978 validation windows** from the 464,306 validation rows and **452,772 test windows** from the 463,646 test rows.
 
-## Workflow: notebooks 00–04
+## VERVIS workflow: notebooks 00–04
 
 Run the notebooks in order from the repository root, using the `weather_pipe` Jupyter kernel:
 
@@ -65,7 +87,7 @@ The notebooks use Python packages including PyTorch, pandas, NumPy, PyArrow, sci
 
 ### Input files and generated artifacts
 
-Place source files in `data/raw_his/<year>/<month>/` using the expected prefixes:
+For the VERVIS workflow, place source files in `data/raw_his/<year>/<month>/` using the expected prefixes:
 
 ```text
 CLOUD_RWY02_<day>.his
@@ -75,7 +97,7 @@ VIS_RWY02_<day>.his
 WIND_RWY02_KT_<day>.his
 ```
 
-`data/` and `artifacts/` contents are ignored by Git; only directory placeholders are tracked. You must provide the source files and run the notebooks to create the processed data, scalers, checkpoint, and reports locally. Existing reports described below are values captured from the current notebook outputs and accompanying local artifacts.
+Raw source files and generated datasets are not included in the repository. The `.gitignore` rules exclude data and generated artifact files by default while allowing `.gitkeep` directory placeholders. The CloudBase branch separately includes the selected CloudBase artifacts listed above. You must provide the VERVIS source files and run its notebooks to generate its processed data, scalers, checkpoint, and reports locally.
 
 The source coverage is not completely continuous: the available records begin in August 2024, have missing dates before the observed start and on 2024-12-11, cover 2025 daily, and end partway through 2026-01-31. The actual dates and split boundaries are regenerated from the files when Notebook 02 runs.
 
