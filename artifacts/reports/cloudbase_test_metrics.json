@@ -1,0 +1,128 @@
+{
+  "checkpoint": "d:\\IMD\\Guwahati 3.0\\artifacts\\models_cloudbase\\best_cloudbase_lstm.pt",
+  "thresholds": {
+    "BASE1": 0.73,
+    "BASE2": 0.89,
+    "BASE3": 0.8
+  },
+  "evaluation_split": "test",
+  "layers": {
+    "BASE1": {
+      "model_classification": {
+        "threshold": 0.73,
+        "precision": 0.949824987705748,
+        "recall": 0.6682167387433223,
+        "f1": 0.784514942089324,
+        "true_positive": 65669,
+        "false_positive": 3469,
+        "false_negative": 32606,
+        "pr_auc": 0.8725118667957678,
+        "roc_auc": 0.9088497019169781,
+        "positive_prevalence": 0.21705184949599357
+      },
+      "persistence_classification": {
+        "threshold": 0.5,
+        "precision": 0.8182421667551779,
+        "recall": 0.8152531162554058,
+        "f1": 0.8167449067490353,
+        "true_positive": 80119,
+        "false_positive": 17797,
+        "false_negative": 18156,
+        "pr_auc": 0.7071741291041197,
+        "roc_auc": 0.8825247942199688,
+        "positive_prevalence": 0.21705184949599357
+      },
+      "active_cloud_regression_ft": {
+        "count": 98275,
+        "model_mae": 996.9107055664062,
+        "model_rmse": 1290.45458984375,
+        "persistence_mae": 4333.935546875,
+        "persistence_rmse": 9909.67578125
+      },
+      "operational_height_ft": {
+        "model_mae": 1974.000244140625,
+        "model_rmse": 6533.10595703125,
+        "persistence_mae": 1844.8377685546875,
+        "persistence_rmse": 6499.2724609375
+      }
+    },
+    "BASE2": {
+      "model_classification": {
+        "threshold": 0.89,
+        "precision": 0.41566265060240964,
+        "recall": 0.025883412108935404,
+        "f1": 0.048732255102761496,
+        "true_positive": 345,
+        "false_positive": 485,
+        "false_negative": 12984,
+        "pr_auc": 0.34632757345507215,
+        "roc_auc": 0.9465805219275235,
+        "positive_prevalence": 0.029438657867535977
+      },
+      "persistence_classification": {
+        "threshold": 0.5,
+        "precision": 0.4157489817468698,
+        "recall": 0.41353439867957087,
+        "f1": 0.4146387332154812,
+        "true_positive": 5512,
+        "false_positive": 7746,
+        "false_negative": 7817,
+        "pr_auc": 0.18919126535668657,
+        "roc_auc": 0.6979537696116979,
+        "positive_prevalence": 0.029438657867535977
+      },
+      "active_cloud_regression_ft": {
+        "count": 13329,
+        "model_mae": 1833.6727294921875,
+        "model_rmse": 2048.780029296875,
+        "persistence_mae": 13881.87890625,
+        "persistence_rmse": 18086.517578125
+      },
+      "operational_height_ft": {
+        "model_mae": 701.668212890625,
+        "model_rmse": 4061.697509765625,
+        "persistence_mae": 812.31298828125,
+        "persistence_rmse": 4379.28125
+      }
+    },
+    "BASE3": {
+      "model_classification": {
+        "threshold": 0.8,
+        "precision": 0.18796992481203006,
+        "recall": 0.022401433691756272,
+        "f1": 0.0400320256204964,
+        "true_positive": 25,
+        "false_positive": 108,
+        "false_negative": 1091,
+        "pr_auc": 0.05318641402084169,
+        "roc_auc": 0.9693239640766345,
+        "positive_prevalence": 0.00246481672894967
+      },
+      "persistence_classification": {
+        "threshold": 0.5,
+        "precision": 0.13620071684587814,
+        "recall": 0.13620071684587814,
+        "f1": 0.13620071684587814,
+        "true_positive": 152,
+        "false_positive": 964,
+        "false_negative": 964,
+        "pr_auc": 0.020679742192904086,
+        "roc_auc": 0.5670331745484859,
+        "positive_prevalence": 0.00246481672894967
+      },
+      "active_cloud_regression_ft": {
+        "count": 1116,
+        "model_mae": 2601.691162109375,
+        "model_rmse": 2811.418701171875,
+        "persistence_mae": 20786.271484375,
+        "persistence_rmse": 22348.970703125
+      },
+      "operational_height_ft": {
+        "model_mae": 63.19070816040039,
+        "model_rmse": 1226.3421630859375,
+        "persistence_mae": 102.46075439453125,
+        "persistence_rmse": 1570.0150146484375
+      }
+    }
+  }
+}

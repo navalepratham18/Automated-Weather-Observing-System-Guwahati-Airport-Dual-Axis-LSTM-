@@ -1,0 +1,10 @@
+column,existing_sentinel_value,valid_detstat_missing_values_to_fill,semantics_confirmed_from_sensor_documentation
+CLOUDBASE (FT),25000.0,962049,False
+BASE1 (FT),25000.0,861534,False
+BASE2 (FT),25000.0,1315473,False
+BASE3 (FT),25000.0,1580537,False
+BASE4 (FT),25000.0,1718305,False
+OCTA1,0.0,861534,False
+OCTA2,0.0,1315473,False
+OCTA3,0.0,1580537,False
+OCTA4,0.0,1718305,False

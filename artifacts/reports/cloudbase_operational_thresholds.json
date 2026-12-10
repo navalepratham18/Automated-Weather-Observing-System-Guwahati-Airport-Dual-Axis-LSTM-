@@ -1,0 +1,43 @@
+{
+  "thresholds": {
+    "BASE1": 0.73,
+    "BASE2": 0.89,
+    "BASE3": 0.8
+  },
+  "selection_split": "validation",
+  "selection_metric": "maximum F1 over thresholds 0.01-0.99",
+  "forecast_steps": 120,
+  "validation_metrics_at_threshold": {
+    "BASE1": {
+      "layer": "BASE1",
+      "threshold": 0.73,
+      "precision": 0.9178002047681731,
+      "recall": 0.8084777427043741,
+      "f1": 0.8596773641127513,
+      "true_positive": 25100,
+      "false_positive": 2248,
+      "false_negative": 5946
+    },
+    "BASE2": {
+      "layer": "BASE2",
+      "threshold": 0.89,
+      "precision": 0.7924892041949414,
+      "recall": 0.7315632118451025,
+      "f1": 0.7608084098312111,
+      "true_positive": 10277,
+      "false_positive": 2691,
+      "false_negative": 3771
+    },
+    "BASE3": {
+      "layer": "BASE3",
+      "threshold": 0.8,
+      "precision": 0.3531861724281549,
+      "recall": 0.8392715756136183,
+      "f1": 0.49715659260127804,
+      "true_positive": 4240,
+      "false_positive": 7765,
+      "false_negative": 812
+    }
+  },
+  "checkpoint": "d:\\IMD\\Guwahati 3.0\\artifacts\\models_cloudbase\\best_cloudbase_lstm.pt"
+}

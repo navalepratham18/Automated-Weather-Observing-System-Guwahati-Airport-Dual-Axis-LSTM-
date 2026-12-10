@@ -35,3 +35,7 @@ Thumbs.db
 
 
 test.excalidraw
+
+
+notebooks\05_Overfitting_Improvement_Experiments.ipynb
+notebooks\06_Validation_and_Feature_Audit_Experiments.ipynb
