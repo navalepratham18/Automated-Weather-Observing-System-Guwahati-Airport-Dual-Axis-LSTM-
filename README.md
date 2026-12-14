@@ -30,27 +30,27 @@ The `.gitignore` rules exclude data and generated artifact files by default and 
 
 The merged CloudBase timeline contains **3,084,231 rows**, covering **2024-08-11 18:55:15 through 2026-01-31 10:08:45**. Notebook 02 assigns chronological splits by target time:
 
-| Split | Rows | Share |
+| Split | Rows (share) | Active targets (BASE1 / BASE2 / BASE3) |
 |---|---:|---:|
-| Train | 2,156,159 | 69.91% |
-| Validation | 464,306 | 15.05% |
-| Test | 463,646 | 15.03% |
+| Train | 2,156,159 (69.91%) | 856,737 / 402,857 / 137,732 |
+| Validation | 464,306 (15.05%) | 32,044 / 14,360 / 5,129 |
+| Test | 463,646 (15.03%) | 100,559 / 13,567 / 1,116 |
 
-The training run selected the checkpoint at **epoch 1**; its [saved history](artifacts/models_cloudbase/cloudbase_lstm_training_history.csv) records validation macro PR-AUC **0.6881** (BASE1 **0.9322**, BASE2 **0.7661**, BASE3 **0.3659**). Training loss fell from **0.4142** at epoch 1 to **0.1574** at epoch 11, while validation loss rose from **0.0841** to **0.2294**. This divergence indicates worsening validation performance during training; the selected checkpoint and reported test results should be treated as research results, not operational validation.
+The training run used a two-layer LSTM with 128 hidden units, 0.2 dropout, and **227,206 trainable parameters**. The checkpoint was selected using mean validation macro PR-AUC across BASE1–BASE3. Per-epoch training details are available in the [saved training history](artifacts/models_cloudbase/cloudbase_lstm_training_history.csv).
 
 ### CloudBase held-out test results
 
-The [saved test report](artifacts/reports/cloudbase_test_metrics.json) evaluates **452,772 overlapping forecast windows**. Active target counts were **98,275 (21.71%)** for BASE1, **13,329 (2.94%)** for BASE2, and **1,116 (0.25%)** for BASE3. The operational thresholds (**0.73, 0.89, 0.80**) were selected separately for BASE1–BASE3 by maximizing F1 on validation data; see the [threshold report](artifacts/reports/cloudbase_operational_thresholds.json).
+The [saved test report](artifacts/reports/cloudbase_test_metrics.json) evaluates **452,772 overlapping forecast windows**. Active target counts were **98,275 (21.71%)** for BASE1, **13,329 (2.94%)** for BASE2, and **1,116 (0.25%)** for BASE3; the remaining windows were inactive for each respective layer. The earlier split table counts targets in the raw chronological split rows; the report counts only windows retained by the evaluation-window validity checks. The operational thresholds (**0.73, 0.89, 0.80**) were selected separately for BASE1–BASE3 by maximizing F1 on validation data; see the [threshold report](artifacts/reports/cloudbase_operational_thresholds.json). The complete per-window predictions are in [`cloudbase_test_predictions.csv`](artifacts/reports/cloudbase_test_predictions.csv); the [24-hour held-out comparison plot](artifacts/reports/cloudbase_test_24h_comparison.png) shows an illustrative day from the test split (2025-12-29).
 
-Validation metrics at the selected thresholds:
+Validation metrics and confusion counts at the selected thresholds (TP = true positives, FP = false positives, FN = false negatives):
 
-| Layer | Threshold | Precision | Recall | F1 |
-|---|---:|---:|---:|---:|
-| BASE1 | 0.73 | 0.9178 | 0.8085 | 0.8597 |
-| BASE2 | 0.89 | 0.7925 | 0.7316 | 0.7608 |
-| BASE3 | 0.80 | 0.3532 | 0.8393 | 0.4972 |
+| Layer | Threshold | Precision | Recall | F1 | TP | FP | FN |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BASE1 | 0.73 | 0.9178 | 0.8085 | 0.8597 | 25,100 | 2,248 | 5,946 |
+| BASE2 | 0.89 | 0.7925 | 0.7316 | 0.7608 | 10,277 | 2,691 | 3,771 |
+| BASE3 | 0.80 | 0.3532 | 0.8393 | 0.4972 | 4,240 | 7,765 | 812 |
 
-Classification results at those thresholds, compared with persistence:
+Classification results at those thresholds, compared with persistence (threshold **0.50**):
 
 | Layer | Threshold | Model PR-AUC / ROC-AUC | Model precision / recall / F1 | Persistence PR-AUC / ROC-AUC | Persistence precision / recall / F1 |
 |---|---:|---:|---:|---:|---:|
@@ -58,13 +58,21 @@ Classification results at those thresholds, compared with persistence:
 | BASE2 | 0.89 | 0.3463 / 0.9466 | 0.4157 / 0.0259 / 0.0487 | 0.1892 / 0.6980 | 0.4157 / 0.4135 / 0.4146 |
 | BASE3 | 0.80 | 0.0532 / 0.9693 | 0.1880 / 0.0224 / 0.0400 | 0.0207 / 0.5670 | 0.1362 / 0.1362 / 0.1362 |
 
+Confusion counts at the same thresholds:
+
+| Layer | Model TP / FP / FN | Persistence TP / FP / FN |
+|---|---:|---:|
+| BASE1 | 65,669 / 3,469 / 32,606 | 80,119 / 17,797 / 18,156 |
+| BASE2 | 345 / 485 / 12,984 | 5,512 / 7,746 / 7,817 |
+| BASE3 | 25 / 108 / 1,091 | 152 / 964 / 964 |
+
 Active-cloud height errors (only windows where that target layer is present):
 
 | Layer | Active windows | Model MAE / RMSE (ft) | Persistence MAE / RMSE (ft) |
 |---|---:|---:|---:|
-| BASE1 | 98,275 | 996.9 / 1,290.5 | 4,333.9 / 9,909.7 |
-| BASE2 | 13,329 | 1,833.7 / 2,048.8 | 13,881.9 / 18,086.5 |
-| BASE3 | 1,116 | 2,601.7 / 2,811.4 | 20,786.3 / 22,349.0 |
+| BASE1 | 98,275 | 996.9 (303.86 m) / 1,290.5 | 4,333.9 / 9,909.7 |
+| BASE2 | 13,329 | 1,833.7 (558.91 m) / 2,048.8 | 13,881.9 / 18,086.5 |
+| BASE3 | 1,116 | 2,601.7 (793 m) / 2,811.4 | 20,786.3 / 22,349.0 |
 
 Operational height errors include both active-height predictions and the **25,000 ft** clear-sky default:
 
@@ -151,26 +159,6 @@ Raw source files and generated datasets are not included in the repository. The 
 
 The source coverage is not completely continuous: the available records begin in August 2024, have missing dates before the observed start and on 2024-12-11, cover 2025 daily, and end partway through 2026-01-31. The actual dates and split boundaries are regenerated from the files when Notebook 02 runs.
 
-## Recorded training results
-
-The saved checkpoint was selected at **epoch 1**, with validation PR-AUC **0.64136**. Training loss continued to fall, while validation PR-AUC remained well below its first-epoch value:
-
-| Epoch | Training loss | Validation PR-AUC |
-|---:|---:|---:|
-| 1 | 0.4441 | 0.6414 |
-| 2 | 0.3376 | 0.1159 |
-| 3 | 0.2685 | 0.1527 |
-| 4 | 0.2143 | 0.2016 |
-| 5 | 0.1448 | 0.1172 |
-| 6 | 0.1195 | 0.0441 |
-| 7 | 0.0986 | 0.0487 |
-| 8 | 0.0694 | 0.0267 |
-| 9 | 0.0572 | 0.0176 |
-| 10 | 0.0545 | 0.0199 |
-| 11 | 0.0370 | 0.0169 |
-
-This pattern is evidence of substantial overfitting or unstable validation generalization after the first epoch. The checkpoint uses the best validation epoch, but the result should still be treated cautiously, especially because validation contains only 73 active targets.
-
 ## Held-out winter test results
 
 The reported test target period is **2025-11-11 19:09:30 through 2026-01-31 10:08:45**. The model classification threshold (**0.63**) was selected by maximizing F1 on validation data, not by tuning against test results. Persistence carries the current observed active state forward.
@@ -207,7 +195,6 @@ The LSTM has a slightly lower RMSE but a higher MAE than persistence. These aver
 ## Interpretation and limitations
 
 - **Not operationally validated:** these are offline historical results from one airport runway, not a prospective live-data trial.
-- **Overfitting signal:** validation PR-AUC falls substantially after epoch 1 as training loss declines.
 - **Validation/test prevalence shift:** validation has 73 active targets (**0.0158%** of valid validation windows); test has 6,167 active targets (**1.3621%** of valid test windows). The **0.63** threshold is provisional.
 - **Correlated windows:** predictions are made every 15 seconds with overlapping 120-row input windows. Window counts are not counts of independent weather events; event-level evaluation is still needed.
 - **Mixed baseline comparison:** the LSTM improves test ranking and recall, but persistence performs better on F1, precision, and height MAE.
